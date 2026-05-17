@@ -65,3 +65,21 @@ module "internal_alb" {
 
   tags = local.default_tags
 }
+
+module "argocd" {
+  count  = var.enable_argocd ? 1 : 0
+  source = "./modules/argocd"
+
+  cluster_name    = module.eks.cluster_name
+  capability_name = var.argocd_capability_name
+  namespace       = var.argocd_namespace
+
+  idc_instance_arn   = var.argocd_idc_instance_arn
+  idc_region         = var.argocd_idc_region
+  rbac_role_mappings = var.argocd_rbac_role_mappings
+
+  vpce_ids                    = var.argocd_vpce_ids
+  additional_role_policy_arns = var.argocd_additional_role_policy_arns
+
+  tags = local.default_tags
+}

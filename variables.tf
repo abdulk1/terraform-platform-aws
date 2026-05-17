@@ -157,6 +157,65 @@ variable "internal_alb_ingress_security_group_ids" {
   default     = []
 }
 
+variable "enable_argocd" {
+  description = "Whether to enable the EKS managed Argo CD capability. AWS runs Argo CD in its control plane and installs CRDs into the cluster; nothing about Argo CD itself runs on worker nodes."
+  type        = bool
+  default     = false
+}
+
+variable "argocd_capability_name" {
+  description = "Name of the EKS Argo CD capability resource. Must be unique within the cluster."
+  type        = string
+  default     = "argocd"
+}
+
+variable "argocd_namespace" {
+  description = "Kubernetes namespace the Argo CD capability installs its CRDs and Application/ApplicationSet resources into."
+  type        = string
+  default     = "argocd"
+}
+
+variable "argocd_idc_instance_arn" {
+  description = "AWS IAM Identity Center instance ARN. Required when enable_argocd is true — the managed Argo CD capability only authenticates against Identity Center."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = !var.enable_argocd || (var.argocd_idc_instance_arn != null && length(var.argocd_idc_instance_arn) > 0)
+    error_message = "argocd_idc_instance_arn must be set when enable_argocd is true."
+  }
+}
+
+variable "argocd_idc_region" {
+  description = "Region of the IAM Identity Center instance. Omit when IdC lives in the same region as the cluster."
+  type        = string
+  default     = null
+}
+
+variable "argocd_rbac_role_mappings" {
+  description = "Mappings from Argo CD RBAC roles to Identity Center principals. role must be ADMIN, EDITOR, or VIEWER; identity.type must be SSO_USER or SSO_GROUP."
+  type = list(object({
+    role = string
+    identities = list(object({
+      id   = string
+      type = string
+    }))
+  }))
+  default = []
+}
+
+variable "argocd_vpce_ids" {
+  description = "VPC Endpoint IDs to use for private network access to the Argo CD UI. Leave empty to use the default AWS-managed reachability."
+  type        = list(string)
+  default     = []
+}
+
+variable "argocd_additional_role_policy_arns" {
+  description = "Additional managed-policy ARNs attached to the Argo CD Capability Role. Use to grant Secrets Manager / CodeConnections / ECR access for repository integrations."
+  type        = list(string)
+  default     = []
+}
+
 variable "tags" {
   description = "Additional tags applied to all supported resources."
   type        = map(string)

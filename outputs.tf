@@ -63,3 +63,23 @@ output "internal_alb_security_group_id" {
   description = "Internal ALB security group ID. Grant in-VPC consumers ingress via this group."
   value       = module.internal_alb.security_group_id
 }
+
+output "argocd_capability_arn" {
+  description = "ARN of the EKS Argo CD capability. Null when enable_argocd is false."
+  value       = try(module.argocd[0].capability_arn, null)
+}
+
+output "argocd_namespace" {
+  description = "Namespace Argo CD CRDs are installed into. Null when enable_argocd is false."
+  value       = try(module.argocd[0].namespace, null)
+}
+
+output "argocd_server_url" {
+  description = "URL of the AWS-hosted Argo CD UI. Null when enable_argocd is false."
+  value       = try(module.argocd[0].server_url, null)
+}
+
+output "argocd_role_arn" {
+  description = "ARN of the IAM Capability Role assumed by managed Argo CD. Null when enable_argocd is false."
+  value       = try(module.argocd[0].role_arn, null)
+}
