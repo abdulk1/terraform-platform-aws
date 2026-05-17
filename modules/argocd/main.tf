@@ -1,21 +1,25 @@
 locals {
   iam_role_name = coalesce(var.iam_role_name, "${var.cluster_name}-argocd-capability")
-}
 
-data "aws_iam_policy_document" "trust" {
-  statement {
-    effect = "Allow"
-
-    principals {
-      type        = "Service"
-      identifiers = ["capabilities.eks.amazonaws.com"]
-    }
-
-    actions = [
-      "sts:AssumeRole",
-      "sts:TagSession",
+  # Rendered with jsonencode so the policy bytes match the AWS-documented
+  # capability trust policy exactly. aws_iam_policy_document emits an empty
+  # "Sid": "" field, which the EKS create-capability validator rejects with
+  # "invalid trust policy: must include AssumeRole and TagSession".
+  trust_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          Service = "capabilities.eks.amazonaws.com"
+        }
+        Action = [
+          "sts:AssumeRole",
+          "sts:TagSession",
+        ]
+      },
     ]
-  }
+  })
 }
 
 resource "aws_iam_role" "capability" {
@@ -23,7 +27,7 @@ resource "aws_iam_role" "capability" {
   path                 = var.iam_role_path
   permissions_boundary = var.iam_role_permissions_boundary
 
-  assume_role_policy = data.aws_iam_policy_document.trust.json
+  assume_role_policy = local.trust_policy
 
   tags = var.tags
 }
